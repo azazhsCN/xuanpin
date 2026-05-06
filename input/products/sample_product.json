@@ -1,0 +1,81 @@
+{
+  "product_id": "PROD_001",
+  "product_name": "覃塘莲藕粉",
+  "category": "农产品-深加工",
+  "description": "广西贵港覃塘区特产莲藕粉，采用传统工艺制作，选用本地优质莲藕为原料，经过清洗、粉碎、过滤、沉淀、晾晒等多道工序精制而成。口感细腻顺滑，富含膳食纤维和多种微量元素，是养生保健的理想选择。适合冲泡饮用，也可用于烹饪调味。",
+  "price": 39.90,
+  "specifications": {
+    "净含量": "500g",
+    "产地": "广西贵港覃塘区",
+    "保质期": "12个月",
+    "储存方式": "阴凉干燥处保存",
+    "配料": "莲藕粉",
+    "产品标准号": "GB/T 29602"
+  },
+  "images": [
+    "images/lianoufen_1.jpg",
+    "images/lianoufen_2.jpg",
+    "images/lianoufen_3.jpg"
+  ],
+  "reviews": [
+    {"content": "正宗广西莲藕粉，口感很好，冲泡方便，全家都爱喝。回购多次了！", "rating": 5, "date": "2026-03-20"},
+    {"content": "包装精美，物流很快，莲藕粉质量不错，下次还会购买。", "rating": 5, "date": "2026-03-18"},
+    {"content": "很正宗的味道，和小时候吃的一样，怀旧感满满。", "rating": 5, "date": "2026-03-15"},
+    {"content": "冲泡后口感细腻，没有颗粒感，味道清香。性价比高。", "rating": 4, "date": "2026-03-12"},
+    {"content": "买了两盒送父母，他们说很好，养生保健的好选择。", "rating": 5, "date": "2026-03-10"},
+    {"content": "物流有点慢，但产品质量不错，整体满意。", "rating": 4, "date": "2026-03-08"},
+    {"content": "包装设计可以再精美一些，但产品质量没问题。", "rating": 4, "date": "2026-03-05"},
+    {"content": "口感顺滑，营养健康，是早餐的好选择。推荐！品质稳定。", "rating": 5, "date": "2026-03-01"},
+    {"content": "第一次购买，感觉还不错，会继续回购。", "rating": 4, "date": "2026-02-28"},
+    {"content": "广西特产，品质有保障，价格实惠，值得推荐给朋友们。", "rating": 5, "date": "2026-02-25"},
+    {"content": "分量稍微有点少，但味道确实正宗。", "rating": 4, "date": "2026-02-20"},
+    {"content": "包装很好，没有破损，莲藕粉很新鲜。", "rating": 5, "date": "2026-02-18"}
+  ],
+  "sales_data": {
+    "monthly_sales": 2500,
+    "total_sales": 35000,
+    "return_rate": 0.015,
+    "avg_rating": 4.7
+  },
+  "manufacturer": {
+    "name": "覃塘区宏发农产品加工厂",
+    "location": "广西贵港市覃塘区",
+    "credit_level": "A级",
+    "certifications": ["食品生产许可证", "有机产品认证"],
+    "established_year": 2015,
+    "employee_count": 50
+  },
+  "competitors": [
+    {
+      "product_name": "洪湖莲藕粉",
+      "price": 35.00,
+      "platform": "淘宝",
+      "sales": 8500,
+      "rating": 4.6,
+      "description": "湖北洪湖特产莲藕粉，传统工艺"
+    },
+    {
+      "product_name": "广昌莲藕粉",
+      "price": 42.00,
+      "platform": "京东",
+      "sales": 5200,
+      "rating": 4.8,
+      "description": "江西广昌莲藕粉，有机认证"
+    },
+    {
+      "product_name": "宝应莲藕粉",
+      "price": 38.00,
+      "platform": "拼多多",
+      "sales": 12000,
+      "rating": 4.5,
+      "description": "江苏宝应莲藕粉，性价比高"
+    }
+  ],
+  "market_trend": {
+    "trend_direction": "上升",
+    "seasonal_demand": "冬季需求较高",
+    "growth_rate": "15%"
+  },
+  "source": "电商平台采集",
+  "collect_time": "2026-03-24T10:00:00"
+}

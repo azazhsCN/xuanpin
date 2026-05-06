@@ -1,0 +1,45 @@
+{
+  "product_id": "PROD_001",
+  "product_name": "覃塘莲藕粉",
+  "category": "农产品-深加工",
+  "description": "<p>覃塘莲藕粉是广西贵港市覃塘区的特产，采用当地优质莲藕为原料，经过传统工艺精制而成。莲藕粉色泽洁白，质地细腻，具有清热凉血、健脾开胃的功效。</p><p>食用方法：取适量藕粉放入碗中，先用少量凉开水调匀，再冲入沸水搅拌至透明糊状即可食用。可根据个人口味添加蜂蜜、红糖等调味。</p>",
+  "price": 39.90,
+  "specifications": {
+    "净含量": "500g",
+    "产地": "广西贵港覃塘区",
+    "保质期": "12个月",
+    "储存方式": "阴凉干燥处保存"
+  },
+  "images": [
+    "data/images/lotus_powder_1.jpg",
+    "data/images/lotus_powder_2.jpg"
+  ],
+  "reviews": [
+    {"content": "很好吃，口感细腻，正宗广西特产", "rating": 5, "date": "2026-03-15"},
+    {"content": "包装精美，送礼很合适，满意", "rating": 5, "date": "2026-03-10"},
+    {"content": "冲泡简单，味道不错，推荐购买", "rating": 4, "date": "2026-03-08"},
+    {"content": "质量一般，感觉没有想象中好", "rating": 3, "date": "2026-03-05"},
+    {"content": "新鲜正宗，家人都很喜欢", "rating": 5, "date": "2026-03-01"}
+  ],
+  "manufacturer": {
+    "name": "广西覃塘区农产品加工有限公司",
+    "location": "广西贵港市覃塘区",
+    "certifications": ["ISO9001", "绿色食品认证"],
+    "credit_level": "A级"
+  },
+  "sales_data": {
+    "monthly_sales": 1200,
+    "return_rate": 0.02,
+    "avg_rating": 4.5
+  },
+  "competitors": [
+    {"product_name": "杭州西湖藕粉", "price": 45.00, "platform": "淘宝"},
+    {"product_name": "洪湖藕粉", "price": 35.00, "platform": "京东"},
+    {"product_name": "宝应藕粉", "price": 42.00, "platform": "拼多多"}
+  ],
+  "market_trend": {
+    "growth_rate": "+8.5%",
+    "demand_level": "中等",
+    "competition_index": 65
+  }
+}

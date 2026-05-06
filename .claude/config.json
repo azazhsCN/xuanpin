@@ -1,0 +1,27 @@
+{
+  "enhancements": {
+    "xiaohongshu": {
+      "enabled": false,
+      "skills_path": "",
+      "auto_search": true,
+      "max_notes": 10,
+      "description": "小红书产品调研，搜索同类产品笔记、分析内容趋势、获取消费者真实反馈"
+    },
+    "web_intelligence": {
+      "enabled": true,
+      "search_platforms": ["淘宝", "京东", "拼多多"],
+      "max_results": 20,
+      "description": "互联网竞品情报，搜索电商平台竞品信息、市场定价、行业趋势"
+    }
+  },
+  "workflow_enhancement": {
+    "auto_enable_xhs": false,
+    "auto_enable_web": true,
+    "ask_user_preference": true,
+    "enhancement_prompt": "检测到增强功能可用，是否启用？\n- 小红书调研：获取真实消费者洞察\n- 互联网搜索：获取竞品价格和市场趋势"
+  },
+  "fallback": {
+    "use_simulation": true,
+    "simulation_message": "增强功能未启用，使用模拟分析模式"
+  }
+}

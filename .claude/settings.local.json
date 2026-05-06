@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Skill(*)",
+      "Skill(product-data-processor)",
+      "Skill(negative-factor-analyzer)",
+      "Skill(preference-alignment)",
+      "Skill(selection-strategy)",
+      "Skill(competitor-analysis)",
+      "Skill(report-exporter)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
