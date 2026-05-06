@@ -233,6 +233,14 @@ python .claude/skills/product-data-processor/scripts/processor.py input/products
 
 ---
 
+## 项目资助
+
+本软件代码及相关研究工作受到以下项目资助：
+
+多模态人工智能赋能电商选品负面因素识别优化研究（项目编号：2025XJKY016）
+
+---
+
 ## 许可证
 
 MIT
