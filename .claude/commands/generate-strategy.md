@@ -85,6 +85,16 @@
 - 风险降低预期: {risk_reduction}
 ```
 
+## 输出报告
+
+将策略结果保存为 JSON，然后使用 report-exporter 生成 Markdown 和 HTML 报告：
+```
+# 保存策略结果到 JSON 文件
+# 然后用 report-exporter 生成两份报告
+python .claude/skills/report-exporter/scripts/reporter.py -i <策略数据.json> -o <策略报告> -f markdown
+python .claude/skills/report-exporter/scripts/reporter.py -i <策略数据.json> -o <策略报告> -f html
+```
+
 ## 使用示例
 
 ```

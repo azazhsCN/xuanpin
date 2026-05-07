@@ -33,6 +33,12 @@
 - `{日期}_{产品名}_report.html` - HTML格式报告
 - `{日期}_{产品名}_data.json` - 分析数据
 
+对每个产品分析完成后，合并分析结果为 `{日期}_{产品名}_data.json`，然后使用 report-exporter 生成 Markdown 和 HTML 报告：
+```
+python .claude/skills/report-exporter/scripts/reporter.py -i output/reports/{日期}_{产品名}_data.json -o output/reports/{日期}_{产品名}_report -f markdown
+python .claude/skills/report-exporter/scripts/reporter.py -i output/reports/{日期}_{产品名}_data.json -o output/reports/{日期}_{产品名}_report -f html
+```
+
 ### 步骤4：生成摘要
 
 如果分析多个产品，生成批量分析摘要报告。

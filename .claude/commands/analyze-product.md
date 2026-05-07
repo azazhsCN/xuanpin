@@ -49,9 +49,13 @@ description: 执行完整的产品选品分析，包括数据处理、风险诊�
 
 ### 阶段四：报告生成
 
-1. 整合所有分析结果
-2. 生成 Markdown 诊断报告
-3. 输出报告到 `output/diagnosis_report.md`
+1. 整合所有分析结果（processed_data.json + negative_analysis.json + strategy.json）
+2. 使用 report-exporter 技能生成 Markdown 和 HTML 两份报告：
+   ```
+   python .claude/skills/report-exporter/scripts/reporter.py -i output/diagnosis_combined.json -o output/diagnosis_report -f markdown
+   python .claude/skills/report-exporter/scripts/reporter.py -i output/diagnosis_combined.json -o output/diagnosis_report -f html
+   ```
+3. 输出报告到 `output/diagnosis_report.md` 和 `output/diagnosis_report.html`
 
 ## Expected Output
 
@@ -59,7 +63,8 @@ description: 执行完整的产品选品分析，包括数据处理、风险诊�
 - `output/processed_data.json` - 处理后的数据
 - `output/negative_analysis.json` - 风险分析结果
 - `output/strategy.json` - 策略建议
-- `output/diagnosis_report.md` - 完整诊断报告
+- `output/diagnosis_report.md` - Markdown诊断报告
+- `output/diagnosis_report.html` - HTML诊断报告
 
 ### 控制台输出
 ```

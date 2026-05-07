@@ -71,7 +71,11 @@ description: 执行完整的交互式选品分析工作流，包含人工确认�
 
 ### 最终输出
 
-生成完整诊断报告
+将各阶段分析结果合并为 `output/full_workflow/report_data.json`，然后使用 report-exporter 技能生成两份报告：
+```
+python .claude/skills/report-exporter/scripts/reporter.py -i output/full_workflow/report_data.json -o output/full_workflow/04_diagnosis_report -f markdown
+python .claude/skills/report-exporter/scripts/reporter.py -i output/full_workflow/report_data.json -o output/full_workflow/04_diagnosis_report -f html
+```
 
 ## Expected Output
 
@@ -79,7 +83,8 @@ description: 执行完整的交互式选品分析工作流，包含人工确认�
 - `output/full_workflow/01_processed_data.json`
 - `output/full_workflow/02_negative_analysis.json`
 - `output/full_workflow/03_strategy.json`
-- `output/full_workflow/04_diagnosis_report.md`
+- `output/full_workflow/04_diagnosis_report.md` - Markdown诊断报告
+- `output/full_workflow/04_diagnosis_report.html` - HTML诊断报告
 - `output/full_workflow/workflow_log.json`
 
 ### 控制台输出
@@ -94,6 +99,7 @@ description: 执行完整的交互式选品分析工作流，包含人工确认�
 
 📁 输出文件:
 - diagnosis_report.md (诊断报告)
+- diagnosis_report.html (HTML报告)
 - strategy.json (策略数据)
 
 ✅ 工作流完成

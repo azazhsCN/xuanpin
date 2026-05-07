@@ -47,13 +47,18 @@ description: 批量分析多个产品，生成汇总对比报告和优先级排�
 
 ### 5. 批量报告
 
-生成批量分析报告
+将各产品分析结果合并，使用 report-exporter 技能生成 Markdown 和 HTML 两份对比报告：
+```
+python .claude/skills/report-exporter/scripts/reporter.py -i output/batch_analysis/report_data.json -o output/batch_analysis/comparison_report -f markdown
+python .claude/skills/report-exporter/scripts/reporter.py -i output/batch_analysis/report_data.json -o output/batch_analysis/comparison_report -f html
+```
 
 ## Expected Output
 
 ### 文件输出
 - `output/batch_analysis/summary.json` - 汇总数据
-- `output/batch_analysis/comparison_report.md` - 对比报告
+- `output/batch_analysis/comparison_report.md` - Markdown对比报告
+- `output/batch_analysis/comparison_report.html` - HTML对比报告
 - `output/batch_analysis/product_*.json` - 各产品分析结果
 
 ### 控制台输出
@@ -78,7 +83,7 @@ description: 批量分析多个产品，生成汇总对比报告和优先级排�
 ❌ 不推荐:
 - [D级] 北海海鲜干货 - 评分: 35
 
-📋 详细报告: output/batch_analysis/comparison_report.md
+📋 详细报告: output/batch_analysis/comparison_report.md / .html
 ```
 
 ## Example Usage

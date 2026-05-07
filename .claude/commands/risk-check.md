@@ -58,6 +58,14 @@ description: 快速风险诊断，仅执行负面因素识别，输出风险评�
 
 ### 文件输出
 - `output/risk_report.json` - 风险分析结果
+- `output/risk_report.md` - Markdown风险报告
+- `output/risk_report.html` - HTML风险报告
+
+使用 report-exporter 技能生成 Markdown 和 HTML 报告：
+```
+python .claude/skills/report-exporter/scripts/reporter.py -i output/risk_report.json -o output/risk_report -f markdown
+python .claude/skills/report-exporter/scripts/reporter.py -i output/risk_report.json -o output/risk_report -f html
+```
 
 ### 控制台输出
 ```
