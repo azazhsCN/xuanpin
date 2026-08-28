@@ -215,13 +215,15 @@ xuanpin/
 
 ## 跨框架兼容
 
-技能采用 YAML + Markdown 通用格式，核心脚本为零依赖纯 Python，可在多种 AI 编码环境中使用：
+技能采用 **agentskills.io 开放标准**（YAML frontmatter `name`+`description` + Markdown 指令体），
+核心脚本为零依赖纯 Python，可被多个 AI 编码宿主加载与执行：
 
 | 环境 | 使用方式 |
 |------|----------|
-| **Claude Code** | 原生支持，直接使用 `/start` 等命令 |
-| **DeepSeek TUI** | 原生支持 `load_skill`，技能自动注册 |
-| **CodeX (OpenAI)** | 将 `SKILL.md` 作为自定义指令注入 |
+| **Claude Code** | 原生支持，直接使用 `/start`、`/risk-check` 等命令 |
+| **Codex CLI** | 运行 `python sync_skills.py` 把技能同步到 `.agents/skills/` |
+| **WorkBuddy** | 运行 `python sync_skills.py` 把技能同步到 `.workbuddy/skills/` |
+| **CodeX (OpenAI)** | 亦可将 `SKILL.md` 作为自定义指令注入 |
 | **OpenCode** | 配置为自定义规则目录 |
 | **Cursor / Windsurf** | 将 `SKILL.md` 添加到项目规则文件 |
 
@@ -230,6 +232,22 @@ xuanpin/
 ```bash
 python .claude/skills/product-data-processor/scripts/processor.py input/products/sample.json
 ```
+
+更完整的跨框架说明（发现目录、工具名映射、限制）见 **[COMPATIBILITY.md](COMPATIBILITY.md)**。
+
+## 模型接入（DeepSeek Vision 分析引擎）
+
+默认「模拟分析模式」。将 `.env.example` 复制为 `.env` 并配置 `DEEPSEEK_API_KEY` 后，
+技能内分析引擎将调用 DeepSeek 官方多模态模型 `deepseek-v4-flash-vision-exp`，
+用于产品图片理解 / OCR / 产品信息提取 / 文本分析；未配置时自动回退到规则引擎，不影响现有功能。
+
+```bash
+cp .env.example .env          # 填入 DEEPSEEK_API_KEY
+python .claude/skills/unstructured-data-extractor/scripts/extractor.py \
+  --image input/images/海报.jpg -o output/extracted.json   # 直接用图片分析
+```
+
+详见 [COMPATIBILITY.md](COMPATIBILITY.md) 第五节与 [AGENTS.md](AGENTS.md)。
 
 ---
 

@@ -5,9 +5,37 @@
 import json
 import os
 import re
+import sys
+import io
 from datetime import datetime
 from dataclasses import dataclass, field, asdict
+from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
+
+
+# 共享模块目录（skills/_shared）：提供 DeepSeek Vision 分析引擎适配器
+_SHARED_DIR = Path(__file__).resolve().parents[2] / "_shared"
+if str(_SHARED_DIR) not in sys.path:
+    sys.path.insert(0, str(_SHARED_DIR))
+
+
+def _get_vision_client():
+    """获取 DeepSeek Vision 客户端；共享模块缺失时返回 None。"""
+    try:
+        from model_adapter import DeepSeekVisionClient  # noqa: F401
+        return DeepSeekVisionClient()
+    except Exception:
+        return None
+
+
+def _coerce_price(value) -> Optional[float]:
+    """把模型返回的价格稳健转成 float。"""
+    try:
+        if value is None or isinstance(value, (int, float)):
+            return value if value is not None else None
+        return float(str(value).replace("¥", "").replace(",", "").replace("元", "").strip())
+    except (ValueError, TypeError):
+        return None
 
 
 @dataclass
@@ -192,6 +220,84 @@ class UnstructuredDataExtractor:
         :return: 提取结果
         """
         return self.extract_from_text(image_description, source)
+
+    def extract_from_image(self, image_path: str, source: str = "图片") -> ExtractionResult:
+        """
+        从产品图片中直接提取产品信息
+
+        优先调用 DeepSeek Vision 模型（需配置 DEEPSEEK_API_KEY 或 .env），
+        无模型 / 请求失败时回退到「缺失必填字段」并给出说明，不中断流程。
+
+        :param image_path: 本地图片路径
+        :param source: 来源标识
+        :return: 提取结果
+        """
+        self.extraction_sources.append(source)
+
+        result = ExtractionResult()
+        notes = []
+        client = _get_vision_client()
+
+        if client is None or not client.is_available():
+            result.extraction_metadata["extraction_time"] = datetime.now().isoformat()
+            result.extraction_metadata["model_used"] = None
+            result.extraction_metadata["sources"] = self.extraction_sources
+            result.missing_required_fields = list(self.REQUIRED_FIELDS)
+            notes.append(
+                "Vision 模型未启用（未配置 DEEPSEEK_API_KEY），无法直接从图片提取信息。"
+                "请配置模型后重试，或改用 --text/--file 提供图文描述。"
+            )
+            result.extraction_notes = notes
+            return result
+
+        result.extraction_metadata["model_used"] = client.config.model
+        result.extraction_metadata["extraction_time"] = datetime.now().isoformat()
+        result.extraction_metadata["sources"] = self.extraction_sources + [f"{source}:{image_path}"]
+
+        try:
+            product_data = client.extract_product_from_image(image_path)
+        except Exception as e:  # noqa: BLE001
+            product_data = None
+            notes.append(f"Vision 模型解析异常，已回退: {e}")
+
+        if not product_data:
+            notes.append("Vision 模型未返回结构化结果，已回退到规则模式（无提取结果）。")
+            result.missing_required_fields = list(self.REQUIRED_FIELDS)
+            result.extraction_notes = notes or [
+                "Vision 模型未返回结构化结果，请检查图片或模型配置。"
+            ]
+            return result
+
+        # 填充产品字段
+        if isinstance(product_data.get("product_name"), str) and product_data["product_name"].strip():
+            result.product_data["product_name"] = product_data["product_name"].strip()
+        if _coerce_price(product_data.get("price")) is not None:
+            result.product_data["price"] = _coerce_price(product_data["price"])
+
+        for key in ("category", "description", "specifications", "selling_points", "manufacturer"):
+            if product_data.get(key):
+                result.product_data[key] = product_data[key]
+
+        # 置信度：来自模型，统一标记为高（可信标注来源）
+        result.extraction_metadata["overall_confidence"] = "高"
+        for key in result.product_data:
+            result.extraction_metadata[key] = {
+                "source": "Vision",
+                "confidence": "高",
+                "value": result.product_data[key],
+            }
+
+        # 缺失字段与补充建议
+        for field_name in self.REQUIRED_FIELDS:
+            if field_name not in result.product_data:
+                result.missing_required_fields.append(field_name)
+        for field_name, desc in self.SUGGESTED_FIELDS.items():
+            if field_name not in result.product_data:
+                result.suggested_complements.append(f"{field_name}: {desc}")
+
+        notes.append(f"从 {source} 提取了 {len(result.product_data)} 个字段（Vision 模型）")
+        result.extraction_notes = notes
+        return result
 
     def merge_extractions(self, extractions: List[ExtractionResult]) -> ExtractionResult:
         """
@@ -557,9 +663,18 @@ class UnstructuredDataExtractor:
 if __name__ == "__main__":
     import argparse
 
+    # Windows 下默认 gbk 编码无法输出 ⚠ 等字符，统一改为 utf-8
+    if sys.platform == 'win32':
+        try:
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+        except Exception:
+            pass
+
     parser = argparse.ArgumentParser(description="非结构化数据提取")
     parser.add_argument("--text", "-t", help="输入文本")
-    parser.add_argument("--file", "-f", help="输入文件路径")
+    parser.add_argument("--file", "-f", help="输入文件路径（文本/文档）")
+    parser.add_argument("--image", help="产品图片路径（调用 Vision 模型提取）")
     parser.add_argument("--output", "-o", default="output/extracted_product.json", help="输出文件路径")
 
     args = parser.parse_args()
@@ -572,8 +687,10 @@ if __name__ == "__main__":
         with open(args.file, 'r', encoding='utf-8') as file:
             text = file.read()
         result = extractor.extract_from_text(text, source=args.file)
+    elif args.image:
+        result = extractor.extract_from_image(args.image)
     else:
-        print("请提供 --text 或 --file 参数")
+        print("请提供 --text、--file 或 --image 参数")
         exit(1)
 
     # 输出结果
