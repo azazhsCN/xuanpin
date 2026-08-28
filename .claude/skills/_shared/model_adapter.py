@@ -85,7 +85,7 @@ PROVIDERS: Dict[str, Dict[str, Any]] = {
     },
     "mimo": {
         "model": "mimo-v2.5",
-        "base_url": "",
+        "base_url": "https://api.xiaomimimo.com/v1",
         "env_prefix": "MIMO_",
         "vision": True,          # 纯文本，自部署才可用
     },

@@ -108,7 +108,7 @@ DEEPSEEK_MODEL=deepseek-v4-flash-vision-exp
 
 # 小米 MiMo（多模态）
 # MIMO_API_KEY=xxx
-# MIMO_BASE_URL=https://mimo.mi.com/v1
+# MIMO_BASE_URL=https://api.xiaomimimo.com/v1
 # MIMO_MODEL=mimo-v2.5
 
 # 通义千问 Qwen-VL（DashScope）
@@ -158,7 +158,7 @@ python .claude/skills/_shared/model_adapter.py --text "产品描述" --json
 | `deepseek` | `deepseek-v4-flash-vision-exp` | `https://api.deepseek.com` | ✅ | 默认；多模态视觉实验模型 |
 | `qwen` | `qwen-vl-plus`(Qwen-VL 系列) | `https://dashscope.aliyuncs.com/compatible-mode/v1` | ✅ | 阿里云百炼 DashScope |
 | `glm` | `glm-4v` | `https://open.bigmodel.cn/api/paas/v4` | ✅ | 智谱 |
-| `mimo` | `mimo-v2.5` | `https://mimo.mi.com/v1` | ✅ | 小米多模态模型（base_url 以官方实际为准） |
+| `mimo` | `mimo-v2.5` | `https://api.xiaomimimo.com/v1` | ✅ | 小米多模态模型（base_url 以官方实际为准） |
 | `custom` | 任意 | 你自定 | ✅ | `MODEL_ADAPTER_BASE_URL/MODEL` 覆盖 |
 
 > 通用覆盖：`MODEL_ADAPTER_API_KEY` / `MODEL_ADAPTER_BASE_URL` / `MODEL_ADAPTER_MODEL` 可覆盖任意 provider。
