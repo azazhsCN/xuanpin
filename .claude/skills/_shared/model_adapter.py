@@ -1,28 +1,38 @@
 """
-DeepSeek Vision 分析引擎适配器
-================================
-调用 DeepSeek 官方多模态视觉模型 ``deepseek-v4-flash-vision-exp``，
+多模态视觉模型分析引擎适配器（通用 OpenAI-compatible）
+==========================================================
 为电商选品技能提供「图片理解 / OCR / 产品信息提取 / 文本分析」能力。
+
+**支持多模型**：通过配置 ``provider`` 或 ``model``+``base_url`` 即可切换，
+统一走 OpenAI 兼容协议 ``POST {base_url}/chat/completions``，无需为每个模型
+编写专用代码。内置常见模型预置（DeepSeek / Qwen-VL / GLM / MiMo / custom）。
 
 设计原则
 --------
 - 纯 Python 标准库实现（``urllib``），零外部依赖，保持项目「核心零依赖」承诺。
-- DeepSeek 采用 OpenAI 兼容协议：``POST {base_url}/chat/completions``。
 - 无 API Key / 请求失败时，本模块返回 ``None``，由调用方回退到现有规则引擎，
   保证原有「模拟分析模式」完全不受影响。
 
 配置来源（优先级从高到低）
 --------------------------
-1. 环境变量  ``DEEPSEEK_API_KEY`` / ``DEEPSEEK_BASE_URL`` / ``DEEPSEEK_MODEL``
+1. 环境变量：``<PROVIDER>_API_KEY`` / ``<PROVIDER>_BASE_URL`` / ``<PROVIDER>_MODEL``
+   （``<PROVIDER>`` 为 ``DEEPSEEK_`` / ``QWEN_`` / ``GLM_`` / ``MIMO_`` 等）
+   或通用前缀 ``MODEL_ADAPTER_API_KEY`` / ``MODEL_ADAPTER_BASE_URL`` / ``MODEL_ADAPTER_MODEL``
 2. 项目根 ``.env`` 文件
 3. ``.claude/config.json`` 的 ``model_adapter`` 段（Claude 为主机时生效）
+
+provider 切换
+-------------
+- 默认 ``deepseek``。可在 ``.claude/config.json`` 的 ``model_adapter.provider``
+  或环境变量 ``MODEL_ADAPTER_PROVIDER`` 中设为 ``qwen`` / ``glm`` / ``custom`` 等。
+- ``vision`` 标志标注该模型是否支持图片（如 MiMo 目前为纯文本模型）。
 
 用法
 ----
 .. code-block:: python
 
-    from model_adapter import DeepSeekVisionClient
-    client = DeepSeekVisionClient()
+    from model_adapter import VisionClient  # DeepSeekVisionClient 为其别名
+    client = VisionClient()                # 自动读取 env/.env/config.json
     if client.is_available():
         info = client.analyze_image("poster.jpg", "提取产品名称/价格，输出JSON")
         text = client.analyze_text("总结这段产品描述")
@@ -31,8 +41,10 @@ DeepSeek Vision 分析引擎适配器
 ------
 .. code-block:: bash
 
+    python model_adapter.py --status                       # 检查可用性/当前 provider
     python model_adapter.py --image poster.jpg --prompt "提取产品信息，输出JSON"
-    python model_adapter.py --text "产品描述文字"
+    python model_adapter.py --text "产品描述文字" --json
+    python model_adapter.py --provider qwen --status       # 指定 provider
 """
 
 import os
@@ -49,35 +61,92 @@ from typing import Dict, Any, Optional, List
 
 
 # --------------------------------------------------------------------------- #
+# 内置模型预置（均走 OpenAI 兼容协议）
+# --------------------------------------------------------------------------- #
+# 说明：mimo-v2.5 为小米多模态模型，默认无预置托管端点，可自部署或自填 base_url。
+PROVIDERS: Dict[str, Dict[str, Any]] = {
+    "deepseek": {
+        "model": "deepseek-v4-flash-vision-exp",
+        "base_url": "https://api.deepseek.com",
+        "env_prefix": "DEEPSEEK_",
+        "vision": True,
+    },
+    "qwen": {
+        "model": "qwen-vl-plus",
+        "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "env_prefix": "QWEN_",
+        "vision": True,
+    },
+    "glm": {
+        "model": "glm-4v",
+        "base_url": "https://open.bigmodel.cn/api/paas/v4",
+        "env_prefix": "GLM_",
+        "vision": True,
+    },
+    "mimo": {
+        "model": "mimo-v2.5",
+        "base_url": "",
+        "env_prefix": "MIMO_",
+        "vision": True,          # 纯文本，自部署才可用
+    },
+    "custom": {
+        "model": "",
+        "base_url": "",
+        "env_prefix": "MODEL_ADAPTER_",
+        "vision": True,
+    },
+}
+
+DEFAULT_PROVIDER = "deepseek"
+GENERIC_ENV_PREFIX = "MODEL_ADAPTER_"
+
+
+# --------------------------------------------------------------------------- #
 # 配置
 # --------------------------------------------------------------------------- #
 @dataclass
 class ModelConfig:
     """分析引擎配置。"""
-    model: str = "deepseek-v4-flash-vision-exp"
-    base_url: str = "https://api.deepseek.com"
+    provider: str = DEFAULT_PROVIDER
+    model: str = ""
+    base_url: str = ""
     api_key: str = ""
-    timeout: int = 60
+    api_key_env: str = GENERIC_ENV_PREFIX + "API_KEY"
     detail: str = "high"          # low / high / original / auto
     max_tokens: int = 2048
     temperature: float = 0.2
+    timeout: int = 60
     fallback_to_rules: bool = True
+    vision: bool = True
 
     @property
     def chat_url(self) -> str:
         return self.base_url.rstrip("/") + "/chat/completions"
 
-    @classmethod
-    def from_env(cls) -> "ModelConfig":
-        """仅从环境变量构建。"""
-        return cls(
-            model=os.environ.get("DEEPSEEK_MODEL", cls.model),
-            base_url=os.environ.get("DEEPSEEK_BASE_URL", cls.base_url),
-            api_key=os.environ.get("DEEPSEEK_API_KEY", ""),
-            detail=os.environ.get("DEEPSEEK_DETAIL", cls.detail),
-        )
+
+def _env(*names: str) -> str:
+    """返回第一个非空环境变量的值。"""
+    for name in names:
+        val = os.environ.get(name, "")
+        if val:
+            return val.strip()
+    return ""
 
 
+def _preset(provider: str) -> Dict[str, Any]:
+    return PROVIDERS.get(provider or DEFAULT_PROVIDER, PROVIDERS["custom"])
+
+
+def _effective_provider() -> str:
+    """确定当前 provider：config.json > 环境变量 > 默认。"""
+    root = _find_project_root()
+    cfg = _read_config_json((root / ".claude" / "config.json") if root else None)
+    return (cfg.get("provider") or _env(GENERIC_ENV_PREFIX + "PROVIDER") or DEFAULT_PROVIDER).lower()
+
+
+# --------------------------------------------------------------------------- #
+# 文件/配置读取
+# --------------------------------------------------------------------------- #
 def _find_project_root(start: Optional[Path] = None) -> Optional[Path]:
     """向上查找包含 .claude 目录的项目根。"""
     current = (start or Path(__file__).resolve()).parent
@@ -115,41 +184,52 @@ def _read_config_json(path: Optional[Path]) -> Dict[str, Any]:
         return {}
 
 
-@dataclass
-class _ConfigSource:
-    """标记配置来源于哪一级（用于日志/调试）。"""
-    key: str
-    source: str = ""
-
-
 def _auto_config() -> "ModelConfig":
-    """从环境变量 / .env / config.json 自动合并配置。"""
+    """从环境变量 / .env / config.json / provider 预置自动合并配置。"""
     root = _find_project_root()
 
-    platform_cfg = _read_config_json((root / ".claude" / "config.json") if root else None)
-    dotenv = _read_dotenv((Path.cwd() / ".env")) or _read_dotenv((root / ".env")) if root else {}
+    provider = _effective_provider()
+    preset = _preset(provider)
+    prefix = preset.get("env_prefix", GENERIC_ENV_PREFIX)
 
-    # 优先级：环境变量 > .env > config.json > 默认值
-    merged = ModelConfig.from_env()
-    if not merged.api_key:
-        merged.api_key = dotenv.get("DEEPSEEK_API_KEY", "")
-    if not merged.api_key:
-        merged.api_key = platform_cfg.get("api_key", "")
-    if not merged.base_url or merged.base_url == ModelConfig.base_url:
-        merged.base_url = dotenv.get("DEEPSEEK_BASE_URL", platform_cfg.get("base_url", merged.base_url))
-    if not merged.model or merged.model == ModelConfig.model:
-        merged.model = dotenv.get("DEEPSEEK_MODEL", platform_cfg.get("model", merged.model))
-    if merged.detail == ModelConfig.detail:
-        merged.detail = platform_cfg.get("detail", merged.detail)
-    merged.fallback_to_rules = platform_cfg.get("fallback_to_rules", merged.fallback_to_rules)
-    return merged
+    platform_cfg = _read_config_json((root / ".claude" / "config.json") if root else None)
+    dotenv = _read_dotenv((Path.cwd() / ".env")) if (Path.cwd() / ".env").exists() else {}
+    if root and not dotenv:
+        dotenv = _read_dotenv((root / ".env"))
+
+    # 环境变量：provider 特定前缀优先，通用前缀兜底
+    api_key = _env(prefix + "API_KEY", GENERIC_ENV_PREFIX + "API_KEY")
+    model = _env(prefix + "MODEL", GENERIC_ENV_PREFIX + "MODEL")
+    base_url = _env(prefix + "BASE_URL", GENERIC_ENV_PREFIX + "BASE_URL")
+    detail = _env(prefix + "DETAIL", GENERIC_ENV_PREFIX + "DETAIL")
+
+    # 兜底：.env -> config.json -> provider 预置 -> 默认
+    if not api_key:
+        api_key = dotenv.get(prefix + "API_KEY") or dotenv.get(GENERIC_ENV_PREFIX + "API_KEY", "")
+    if not api_key:
+        api_key = platform_cfg.get("api_key", "")
+
+    model = model or dotenv.get(prefix + "MODEL") or platform_cfg.get("model") or preset["model"]
+    base_url = base_url or dotenv.get(prefix + "BASE_URL") or platform_cfg.get("base_url") or preset["base_url"]
+    detail = detail or platform_cfg.get("detail", "high")
+
+    return ModelConfig(
+        provider=provider,
+        model=model,
+        base_url=base_url,
+        api_key=api_key,
+        api_key_env=GENERIC_ENV_PREFIX + "API_KEY",
+        detail=detail,
+        fallback_to_rules=platform_cfg.get("fallback_to_rules", True),
+        vision=bool(preset.get("vision", True)),
+    )
 
 
 # --------------------------------------------------------------------------- #
 # 客户端
 # --------------------------------------------------------------------------- #
-class DeepSeekVisionClient:
-    """DeepSeek 多模态视觉模型客户端（OpenAI 兼容）。"""
+class VisionClient:
+    """通用 OpenAI-compatible 多模态视觉模型客户端。"""
 
     def __init__(self, config: Optional[ModelConfig] = None):
         self.config = config or _auto_config()
@@ -247,8 +327,11 @@ class DeepSeekVisionClient:
 
     def analyze_image(self, image_path: str, prompt: str,
                       detail: Optional[str] = None) -> Optional[str]:
-        """本地图片理解 / OCR。图片必须以 base64 data URL 形式传给模型。"""
+        """本地图片理解 / OCR（图片以 base64 data URL 传给模型）。"""
         if not self.available:
+            return None
+        if not self.config.vision:
+            self._debug(f"当前 provider '{self.config.provider}' 不支持图片，将返回 None")
             return None
 
         img_path = Path(image_path)
@@ -290,10 +373,7 @@ class DeepSeekVisionClient:
 
     def extract_product_from_image(self, image_path: str,
                                    extra_instruction: str = "") -> Optional[Dict[str, Any]]:
-        """直接从产品图片提取结构化产品信息（返回 dict）。
-
-        prompt 让模型输出严格 JSON，随后尽力解析；解析失败抛 ValueError。
-        """
+        """直接从产品图片提取结构化产品信息（返回 dict）。"""
         base_prompt = (
             "你是电商选品数据标注助手。请仔细观察这张产品图片（宣传图/包装图/海报），"
             "提取产品信息，严格输出一个 JSON 对象，字段如下："
@@ -335,6 +415,10 @@ class DeepSeekVisionClient:
         return None
 
 
+# 向后兼容别名（extractor 等历史调用者仍可用）
+DeepSeekVisionClient = VisionClient
+
+
 # --------------------------------------------------------------------------- #
 # 命令行入口
 # --------------------------------------------------------------------------- #
@@ -351,7 +435,9 @@ def main() -> int:
     _setup_stdout()
     import argparse
 
-    parser = argparse.ArgumentParser(description="DeepSeek Vision 分析引擎适配器")
+    parser = argparse.ArgumentParser(description="多模态视觉模型分析引擎适配器")
+    parser.add_argument("--provider", "-p", choices=list(PROVIDERS.keys()),
+                        help="指定模型提供方（deepseek/qwen/glm/mimo/custom）")
     parser.add_argument("--image", "-i", help="本地图片路径")
     parser.add_argument("--image-url", help="图片 URL")
     parser.add_argument("--text", "-t", help="纯文本 prompt")
@@ -360,15 +446,25 @@ def main() -> int:
     parser.add_argument("--detail", choices=["low", "high", "original", "auto"],
                         help="图片 detail 等级")
     parser.add_argument("--status", action="store_true", help="仅检查可用性")
+    parser.add_argument("--providers", action="store_true", help="列出内置 provider")
     args = parser.parse_args()
 
-    client = DeepSeekVisionClient()
+    if args.providers:
+        for name, p in PROVIDERS.items():
+            print(f"{name:10s} vision={p['vision']!s:5s} model={p['model'] or '-'}  base={p['base_url'] or '-'}")
+        return 0
+
+    client = VisionClient()
+    if args.provider:
+        client.config = _auto_config_for(args.provider) or client.config
 
     if args.status:
         print(json.dumps({
             "available": client.is_available(),
+            "provider": client.config.provider,
             "model": client.config.model,
             "base_url": client.config.base_url,
+            "vision": client.config.vision,
             "detail": client.config.detail,
             "has_api_key": bool(client.config.api_key),
         }, ensure_ascii=False, indent=2))
@@ -389,12 +485,31 @@ def main() -> int:
     if content is None:
         print(json.dumps({
             "ok": False,
-            "reason": "引擎不可用或请求失败（无 DEEPSEEK_API_KEY 时请使用规则回退）",
+            "reason": "引擎不可用或请求失败（未配置 API Key 或无 vision 能力，请使用规则回退）",
         }, ensure_ascii=False))
         return 2
 
     print(content)
     return 0
+
+
+def _auto_config_for(provider: str) -> Optional[ModelConfig]:
+    """按指定 provider 构建配置（用于 CLI --provider 覆盖）。"""
+    if provider not in PROVIDERS:
+        return None
+    from dataclasses import replace
+    base = _auto_config()
+    preset = PROVIDERS[provider]
+    prefix = preset["env_prefix"]
+    cfg = replace(
+        base,
+        provider=provider,
+        model=_env(prefix + "MODEL", GENERIC_ENV_PREFIX + "MODEL") or preset["model"],
+        base_url=_env(prefix + "BASE_URL", GENERIC_ENV_PREFIX + "BASE_URL") or preset["base_url"],
+        api_key=_env(prefix + "API_KEY", GENERIC_ENV_PREFIX + "API_KEY") or base.api_key,
+        vision=bool(preset.get("vision", True)),
+    )
+    return cfg
 
 
 if __name__ == "__main__":

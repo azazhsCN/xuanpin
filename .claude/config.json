@@ -30,8 +30,8 @@
     "model": "deepseek-v4-flash-vision-exp",
     "base_url": "https://api.deepseek.com",
     "detail": "high",
-    "api_key_env": "DEEPSEEK_API_KEY",
+    "api_key_env": "MODEL_ADAPTER_API_KEY",
     "fallback_to_rules": true,
-    "description": "DeepSeek 多模态视觉模型，用作技能内分析引擎：图片理解/OCR/产品信息提取/文本分析。未配置 DEEPSEEK_API_KEY 时自动回退到规则引擎（模拟分析模式）"
+    "description": "多模态视觉模型分析引擎（OpenAI 兼容）。provider 可切换 deepseek/qwen/glm/mimo/custom，model/base_url 可覆盖。未配置 API Key 时自动回退到规则引擎（模拟分析模式）"
   }
 }

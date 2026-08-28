@@ -80,48 +80,65 @@ python sync_skills.py --clean
 
 ---
 
-## 五、DeepSeek Vision 分析引擎接入
+## 五、多模态视觉模型分析引擎接入（OpenAI 兼容）
 
 ### 5.1 角色
 
-把 `deepseek-v4-flash-vision-exp`（DeepSeek 官方多模态视觉实验模型）接入为**技能内分析引擎**：
-当分析涉及**产品图片理解 / OCR / 产品信息提取 / 文本分析**时调用；未配置 Key 时自动回退到
-纯规则引擎（即「模拟分析模式」），**不影响现有功能**。
+接入一个**通用的 OpenAI-compatible 多模态视觉模型**作为**技能内分析引擎**：当分析涉及
+**产品图片理解 / OCR / 产品信息提取 / 文本分析**时调用；未配置 Key 时自动回退到纯规则引擎
+（即「模拟分析模式」），**不影响现有功能**。通过切换 `provider` 即可在 DeepSeek / Qwen-VL / GLM / MiMo / custom 之间切换，**无需改动业务代码**。
 
 ### 5.2 配置
 
 ```bash
 cp .env.example .env
-# 编辑 .env，填入真实 DEEPSEEK_API_KEY
+# 编辑 .env，填入对应 provider 的 API Key
 ```
 
+选择 provider：在 `.env` 设 `MODEL_ADAPTER_PROVIDER`（deepseek/qwen/glm/mimo/custom），或在
+`.claude/config.json` 的 `model_adapter.provider` 设置。默认 `deepseek`。
+
 ```ini
+MODEL_ADAPTER_PROVIDER=deepseek
+
+# DeepSeek（默认）
 DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
 DEEPSEEK_BASE_URL=https://api.deepseek.com
 DEEPSEEK_MODEL=deepseek-v4-flash-vision-exp
-DEEPSEEK_DETAIL=high
+
+# 小米 MiMo（多模态）
+# MIMO_API_KEY=xxx
+# MIMO_BASE_URL=https://mimo.mi.com/v1
+# MIMO_MODEL=mimo-v2.5
+
+# 通义千问 Qwen-VL（DashScope）
+# QWEN_API_KEY=sk-xxx
+# QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+# QWEN_MODEL=qwen-vl-plus
 ```
 
-> `.env` 已被 `.gitignore` 忽略，**切勿提交真实 Key**。模型对接走 **OpenAI 兼容协议**
-> （`POST {base_url}/chat/completions`），仅需 urllib 标准库，无新增第三方依赖。
+> `.env` 已被 `.gitignore` 忽略，**切勿提交真实 Key**。模型对接统一走 **OpenAI 兼容协议**
+> （`POST {base_url}/chat/completions` + `image_url`），仅需 urllib 标准库，无新增第三方依赖。
 
 ### 5.3 适配器位置与接口
 
-共享适配器：`.claude/skills/_shared/model_adapter.py`（纯标准库）。关键接口：
+共享适配器：`.claude/skills/_shared/model_adapter.py`（纯标准库，通用客户端 `VisionClient`）。关键接口：
 
 ```python
-from model_adapter import DeepSeekVisionClient
-client = DeepSeekVisionClient()          # 自动读取 env/.env/config.json
-client.is_available()                    # 是否已配置 Key
-client.analyze_text(prompt, system=...)  # 文本分析
-client.analyze_image(path_or_url, prompt)# 图片理解/OCR（base64/URL）
-client.extract_product_from_image(path)  # 图片→结构化产品字典（供 extractor 使用）
+from model_adapter import VisionClient   # DeepSeekVisionClient 为其向后兼容别名
+client = VisionClient()                   # 自动读取 env/.env/config.json + provider 预置
+client.is_available()                     # 是否已配置 Key
+client.analyze_text(prompt, system=...)   # 文本分析
+client.analyze_image(path_or_url, prompt) # 图片理解/OCR（base64/URL）
+client.extract_product_from_image(path)   # 图片→结构化产品字典（供 extractor 使用）
 ```
 
 命令行直用：
 
 ```bash
-python .claude/skills/_shared/model_adapter.py --status            # 检查可用性
+python .claude/skills/_shared/model_adapter.py --status            # 检查可用性/当前 provider
+python .claude/skills/_shared/model_adapter.py --providers         # 列出内置 provider
+python .claude/skills/_shared/model_adapter.py --provider qwen --status  # 指定 provider
 python .claude/skills/_shared/model_adapter.py --image poster.jpg --prompt "提取产品信息，输出JSON"
 python .claude/skills/_shared/model_adapter.py --text "产品描述" --json
 ```
@@ -134,19 +151,21 @@ python .claude/skills/_shared/model_adapter.py --text "产品描述" --json
   python .claude/skills/unstructured-data-extractor/scripts/extractor.py --image input/images/海报.jpg -o output/extracted.json
   ```
 
-### 5.5 模型接入事实表
+### 5.5 内置 provider 与事实表
 
-| 项 | 值 |
-|----|----|
-| 模型 id | `deepseek-v4-flash-vision-exp` |
-| Base URL | `https://api.deepseek.com`（OpenAI 兼容） |
-| 多模态 | 支持 `image_url`（base64 data URL 或 http(s) URL） |
-| 图片 detail | `low` / `high` / `original` / `auto` |
-| 限制 | 图片仅在 `user` 消息；请求体 ≤48MiB |
-| 第三方渠道 | OpenRouter：`deepseek/deepseek-v4-flash-vision-exp`（base_url `https://openrouter.ai/api/v1`） |
+| provider | 模型示例 | OpenAI 兼容 Base URL | 支持图片(vision) | 备注 |
+|----------|----------|----------------------|------------------|------|
+| `deepseek` | `deepseek-v4-flash-vision-exp` | `https://api.deepseek.com` | ✅ | 默认；多模态视觉实验模型 |
+| `qwen` | `qwen-vl-plus`(Qwen-VL 系列) | `https://dashscope.aliyuncs.com/compatible-mode/v1` | ✅ | 阿里云百炼 DashScope |
+| `glm` | `glm-4v` | `https://open.bigmodel.cn/api/paas/v4` | ✅ | 智谱 |
+| `mimo` | `mimo-v2.5` | `https://mimo.mi.com/v1` | ✅ | 小米多模态模型（base_url 以官方实际为准） |
+| `custom` | 任意 | 你自定 | ✅ | `MODEL_ADAPTER_BASE_URL/MODEL` 覆盖 |
+
+> 通用覆盖：`MODEL_ADAPTER_API_KEY` / `MODEL_ADAPTER_BASE_URL` / `MODEL_ADAPTER_MODEL` 可覆盖任意 provider。
+> 图片 `detail`：`low` / `high` / `original` / `auto`；部分平台对 base64 图片有大小限制
+> （如 DashScope 建议 <7MB）。
 
 ---
-
 ## 六、限制与注意事项
 
 1. **工具名来源**：Codex 工具名取自其官方文档/源码；WorkBuddy 部分工具名来自第三方对闭源产品的
