@@ -235,22 +235,27 @@ python .claude/skills/product-data-processor/scripts/processor.py input/products
 
 更完整的跨框架说明（发现目录、工具名映射、限制）见 **[COMPATIBILITY.md](COMPATIBILITY.md)**。
 
-## 模型接入（DeepSeek Vision 分析引擎）
+## 模型接入（宿主模型优先，离线引擎可选）
 
-默认「模拟分析模式」。将 `.env.example` 复制为 `.env` 并配置 `DEEPSEEK_API_KEY` 后，
-技能内分析引擎将调用 DeepSeek 官方多模态模型 `deepseek-v4-flash-vision-exp`，
-用于产品图片理解 / OCR / 产品信息提取 / 文本分析；未配置时自动回退到规则引擎，不影响现有功能。
+在 AI 编码宿主（Claude Code / DeepSeek / Codex / WorkBuddy 等）中运行时，**直接用宿主自身的
+多模态模型**完成产品图片理解 / OCR / 产品信息提取 / 文本分析——**无需配置任何模型 Key**。
+例如 `/smart-extract` 由宿主用 Read 看图，`unstructured-data-extractor` 由宿主模型识图。
+
+`_shared/model_adapter.py` 仅作为**可选的离线后备引擎**，默认关闭（`config.json` 的
+`model_adapter.enabled = false`）。仅当在**无宿主的纯脚本 / 离线环境**需要独立视觉分析时，才
+配置模型 Key 启用；支持多 provider（deepseek/qwen/glm/mimo/custom，OpenAI 兼容），
+见 `.env.example` 与 [COMPATIBILITY.md](COMPATIBILITY.md) 第五节。
 
 ```bash
-cp .env.example .env          # 填入 DEEPSEEK_API_KEY
-python .claude/skills/unstructured-data-extractor/scripts/extractor.py \
-  --image input/images/海报.jpg -o output/extracted.json   # 直接用图片分析
+# 宿主环境：无需配置，直接让宿主识图
+# 离线后备（可选）：仅在需要离线引擎时
+cp .env.example .env          # 填入对应 provider 的 Key
+python .claude/skills/unstructured-data-extractor/scripts/extractor.py   --image input/images/海报.jpg -o output/extracted.json
 ```
 
 详见 [COMPATIBILITY.md](COMPATIBILITY.md) 第五节与 [AGENTS.md](AGENTS.md)。
 
 ---
-
 ## 项目资助
 
 本软件代码及相关研究工作受到以下项目资助：

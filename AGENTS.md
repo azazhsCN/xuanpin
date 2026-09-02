@@ -23,7 +23,7 @@ xuanpin/
 │   └── logs/
 ├── .claude/
 │   ├── skills/           # 10 个技能（SKILL.md + scripts/*.py）
-│   │   └── _shared/      #   共享库：DeepSeek Vision 分析引擎适配器
+│   │   └── _shared/      #   共享库：多模态视觉模型适配器（宿主优先，可选离线引擎）
 │   ├── commands/         # 12 个斜杠命令（/start 等）
 │   ├── agents/           # 4 个子智能体
 │   ├── hooks/            # 3 个自动化钩子
@@ -68,11 +68,12 @@ xuanpin/
   `data/` 目录目前为空，命令中引用 `data/` 的路径属于待统一的历史遗留。
 - **输出目录**（`output/`、`docs/`、`学术课题/`）默认不提交仓库（见 .gitignore）。
 
-## 模型接入（DeepSeek Vision 分析引擎）
+## 模型接入（宿主优先，离线引擎可选）
 
-默认「模拟分析模式」（纯规则引擎）。若配置了 `DEEPSEEK_API_KEY`，`_shared/model_adapter.py`
-可作为技能内分析引擎，提供图片理解/OCR/产品信息提取/文本分析；未配置时自动回退到规则引擎。
-详见 `COMPATIBILITY.md` 与 `.env.example`。
+在宿主 agent 中运行时，**优先使用宿主自身的多模态模型**完成识图 / OCR / 文本分析，无需配置 Key；
+`/smart-extract` 等由宿主直接看图。`_shared/model_adapter.py` 是**可选的离线后备引擎**（默认关闭，
+`config.json` 的 `model_adapter.enabled = false`），仅在无宿主的离线纯脚本场景按需启用，支持多 provider
+（deepseek/qwen/glm/mimo/custom，OpenAI 兼容）。详见 `COMPATIBILITY.md` 第五节与 `.env.example`。
 
 ## 开发约定
 
