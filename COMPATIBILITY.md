@@ -84,11 +84,17 @@ python sync_skills.py --clean
 
 ### 5.1 角色
 
-接入一个**通用的 OpenAI-compatible 多模态视觉模型**作为**技能内分析引擎**：当分析涉及
-**产品图片理解 / OCR / 产品信息提取 / 文本分析**时调用；未配置 Key 时自动回退到纯规则引擎
-（即「模拟分析模式」），**不影响现有功能**。通过切换 `provider` 即可在 DeepSeek / Qwen-VL / GLM / MiMo / custom 之间切换，**无需改动业务代码**。
+**宿主 agent 环境（默认）**：分析流程由宿主自身的模型驱动——产品图片理解 / OCR / 产品信息提取 /
+文本分析**直接由宿主多模态模型完成，无需配置任何外部模型 Key**。例如 `/smart-extract` 让宿主用 Read
+看图，`unstructured-data-extractor` 由宿主模型识图。
+
+`_shared/model_adapter.py` 是可选的 **OpenAI-compatible 离线后备引擎**：仅在**无宿主、纯命令行/离线**
+场景需要独立视觉分析时启用（`config.json` 的 `model_adapter.enabled` 默认 `false`）。它通过切换
+`provider` 支持 DeepSeek / Qwen-VL / GLM / MiMo / custom，用于离线时复用同一份分析能力，**不改变宿主环境下的行为**。
 
 ### 5.2 配置
+
+> 宿主环境**无需配置**；以下仅用于**离线后备**（无宿主、纯脚本）场景，默认关闭。
 
 ```bash
 cp .env.example .env
