@@ -73,7 +73,7 @@ xuanpin/
 在宿主 agent 中运行时，**优先使用宿主自身的多模态模型**完成识图 / OCR / 文本分析，无需配置 Key；
 `/smart-extract` 等由宿主直接看图。`_shared/model_adapter.py` 是**可选的离线后备引擎**（默认关闭，
 `config.json` 的 `model_adapter.enabled = false`），仅在无宿主的离线纯脚本场景按需启用，支持多 provider
-（deepseek/qwen/glm/mimo/custom，OpenAI 兼容）。详见 `COMPATIBILITY.md` 第五节与 `.env.example`。
+（deepseek/qwen/glm/mimo/custom，OpenAI 兼容，推荐 `deepseek-flash`）。详见 `COMPATIBILITY.md` 第五节与 `.env.example`。
 
 ## 开发约定
 

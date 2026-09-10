@@ -243,7 +243,7 @@ python .claude/skills/product-data-processor/scripts/processor.py input/products
 
 `_shared/model_adapter.py` 仅作为**可选的离线后备引擎**，默认关闭（`config.json` 的
 `model_adapter.enabled = false`）。仅当在**无宿主的纯脚本 / 离线环境**需要独立视觉分析时，才
-配置模型 Key 启用；支持多 provider（deepseek/qwen/glm/mimo/custom，OpenAI 兼容），
+配置模型 Key 启用；支持多 provider（deepseek/qwen/glm/mimo/custom，OpenAI 兼容；推荐 `deepseek-flash`），
 见 `.env.example` 与 [COMPATIBILITY.md](COMPATIBILITY.md) 第五节。
 
 ```bash
