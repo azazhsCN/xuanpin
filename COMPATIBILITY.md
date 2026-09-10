@@ -1,7 +1,7 @@
 # COMPATIBILITY.md — 跨框架兼容与模型接入指南
 
 本文档说明如何让本仓库的**技能（SKILL.md + 确定性脚本）**在多个主流 AI 编码宿主下被加载与执行，
-以及如何接入 `deepseek-v4-flash-vision-exp` 多模态模型作为技能内分析引擎。
+以及如何接入 `deepseek-flash` 多模态模型作为技能内分析引擎。
 
 ---
 
@@ -43,7 +43,7 @@ python sync_skills.py --dry-run
 python sync_skills.py --clean
 ```
 
-同步会附带复制共享库 `_shared/`（含 DeepSeek Vision 分析引擎），因此镜像后的技能**自含可用**。
+同步会附带复制共享库 `_shared/`（含 多模态视觉模型分析引擎），因此镜像后的技能**自含可用**。
 
 ---
 
@@ -110,7 +110,7 @@ MODEL_ADAPTER_PROVIDER=deepseek
 # DeepSeek（默认）
 DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
 DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-v4-flash-vision-exp
+DEEPSEEK_MODEL=deepseek-flash
 
 # 小米 MiMo（多模态）
 # MIMO_API_KEY=xxx
@@ -161,7 +161,7 @@ python .claude/skills/_shared/model_adapter.py --text "产品描述" --json
 
 | provider | 模型示例 | OpenAI 兼容 Base URL | 支持图片(vision) | 备注 |
 |----------|----------|----------------------|------------------|------|
-| `deepseek` | `deepseek-v4-flash-vision-exp` | `https://api.deepseek.com` | ✅ | 默认；多模态视觉实验模型 |
+| `deepseek` | `deepseek-flash` | `https://api.deepseek.com` | ✅ | 默认；官方多模态模型（DeepSeek-V4.1-Flash） |
 | `qwen` | `qwen-vl-plus`(Qwen-VL 系列) | `https://dashscope.aliyuncs.com/compatible-mode/v1` | ✅ | 阿里云百炼 DashScope |
 | `glm` | `glm-4v` | `https://open.bigmodel.cn/api/paas/v4` | ✅ | 智谱 |
 | `mimo` | `mimo-v2.5` | `https://api.xiaomimimo.com/v1` | ✅ | 小米多模态模型（base_url 以官方实际为准） |

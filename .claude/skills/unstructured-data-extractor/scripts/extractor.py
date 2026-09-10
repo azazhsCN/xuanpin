@@ -13,14 +13,14 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional, Tuple
 
 
-# 共享模块目录（skills/_shared）：提供 DeepSeek Vision 分析引擎适配器
+# 共享模块目录（skills/_shared）：提供 多模态视觉模型分析引擎适配器
 _SHARED_DIR = Path(__file__).resolve().parents[2] / "_shared"
 if str(_SHARED_DIR) not in sys.path:
     sys.path.insert(0, str(_SHARED_DIR))
 
 
 def _get_vision_client():
-    """获取 DeepSeek Vision 客户端；共享模块缺失时返回 None。"""
+    """获取 多模态视觉模型客户端；共享模块缺失时返回 None。"""
     try:
         from model_adapter import DeepSeekVisionClient  # noqa: F401
         return DeepSeekVisionClient()
@@ -225,7 +225,7 @@ class UnstructuredDataExtractor:
         """
         从产品图片中直接提取产品信息
 
-        优先调用 DeepSeek Vision 模型（需配置 DEEPSEEK_API_KEY 或 .env），
+        优先调用多模态视觉模型（需配置 DEEPSEEK_API_KEY 或 .env），
         无模型 / 请求失败时回退到「缺失必填字段」并给出说明，不中断流程。
 
         :param image_path: 本地图片路径
@@ -244,7 +244,7 @@ class UnstructuredDataExtractor:
             result.extraction_metadata["sources"] = self.extraction_sources
             result.missing_required_fields = list(self.REQUIRED_FIELDS)
             notes.append(
-                "Vision 模型未启用（未配置 DEEPSEEK_API_KEY），无法直接从图片提取信息。"
+                "离线视觉模型未启用（未配置 DEEPSEEK_API_KEY），无法直接从图片提取信息。"
                 "请配置模型后重试，或改用 --text/--file 提供图文描述。"
             )
             result.extraction_notes = notes

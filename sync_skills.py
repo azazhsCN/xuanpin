@@ -11,7 +11,7 @@
 
 同步规则：
 - 复制每个技能目录（``SKILL.md``、``README.md``、``scripts/*.py``、``examples/**``）
-- 一并复制共享库 ``_shared/``（DeepSeek Vision 分析引擎等）
+- 一并复制共享库 ``_shared/``（多模态视觉模型分析引擎等）
 - 排除 ``__pycache__``、``*.pyc``、``*.pyo``、``.git``，保证干净
 - 默认幂等（仅覆盖/补充）；``--clean`` 才会删除目标中的多余文件
 

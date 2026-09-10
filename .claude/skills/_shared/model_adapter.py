@@ -66,7 +66,7 @@ from typing import Dict, Any, Optional, List
 # 说明：mimo-v2.5 为小米多模态模型，默认无预置托管端点，可自部署或自填 base_url。
 PROVIDERS: Dict[str, Dict[str, Any]] = {
     "deepseek": {
-        "model": "deepseek-v4-flash-vision-exp",
+        "model": "deepseek-flash",
         "base_url": "https://api.deepseek.com",
         "env_prefix": "DEEPSEEK_",
         "vision": True,
